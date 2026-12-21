@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: ctem-studio
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infrastructure
+    - name: gateway-api-crds
+    - name: envoy-gateway
+    # the image is pulled from the cluster's own registry
+    - name: zot
+  interval: 30m0s
+  path: ./apps/common/ctem-studio
+  prune: true
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-vars
+    substitute:
+      APP: "ctem-studio"
+      ACME_EMAIL: "matt.thorley@gmail.com"
+      # components/gateway-envoy backend
+      GATEWAY_SERVICE: "ctem-studio"
+      GATEWAY_PORT: "80"
+      # tag in zot.${domain}/ctem-studio
+      ctem_studio_image_tag: "2026-12-21"
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  targetNamespace: ctem-studio
+  wait: false

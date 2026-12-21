@@ -1113,3 +1113,39 @@ resource "vault_kv_secret_v2" "zot-cf-api-token" {
     }
   )
 }
+
+# -----------------------------------------------------------------------------
+# ctem-studio
+#
+# Same shape as zot: cert only, no app-level secret. Bound to the "ctem-studio"
+# SA (apps/common/ctem-studio/serviceaccount.yaml), which the app's pod does
+# not run as.
+
+resource "vault_policy" "ctem-studio-secrets-policy" {
+  name = "ctem-studio-secrets-policy"
+
+  policy = <<EOT
+path "secret/data/ctem-studio-cf-api-token" {
+  capabilities = ["read", "list"]
+}
+EOT
+}
+
+resource "vault_kubernetes_auth_backend_role" "ctem-studio" {
+  backend                          = vault_auth_backend.kubernetes.path
+  role_name                        = "ctem-studio-secrets-role"
+  bound_service_account_names      = ["ctem-studio"]
+  bound_service_account_namespaces = ["ctem-studio"]
+  token_ttl                        = 86400
+  token_policies                   = ["ctem-studio-secrets-policy"]
+}
+
+resource "vault_kv_secret_v2" "ctem-studio-cf-api-token" {
+  mount     = vault_mount.kvv2.path
+  name      = "ctem-studio-cf-api-token"
+  data_json = jsonencode(
+    {
+      dns-api-token = var.CLOUDFLARE_DNS_API_TOKEN
+    }
+  )
+}

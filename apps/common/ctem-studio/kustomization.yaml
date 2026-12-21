@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ctem-studio
+resources:
+  - namespace.yaml
+  - serviceaccount.yaml
+  - deployment.yaml
+  - service.yaml
+  - netpol.yaml
+
+components:
+  - ../../../components/secrets-eso-vault
+  - ../../../components/pki-certman-letsencrypt
+  # ctem-studio.${domain} -> ctem-studio:80 (GATEWAY_* in clusters/production/ctem-studio.yaml)
+  - ../../../components/gateway-envoy
+
+# Same as adguard: no app-level secret in Vault (only the cf-api-token), so drop
+# the generic external-secret-${APP} rather than leave it in SecretSyncedError.
+patches:
+  - target:
+      kind: ExternalSecret
+      name: ^external-secret-\$\{APP\}$
+    patch: |-
+      $patch: delete
+      apiVersion: external-secrets.io/v1beta1
+      kind: ExternalSecret
+      metadata:
+        name: external-secret-${APP}

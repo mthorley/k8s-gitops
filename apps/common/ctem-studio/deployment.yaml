@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ctem-studio
+  labels:
+    app: ctem-studio
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ctem-studio
+  template:
+    metadata:
+      labels:
+        app: ctem-studio
+    spec:
+      # static file server: never talks to the API server
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ctem-studio
+          # multi-arch (amd64 + arm64), pushed by hand to the cluster's own zot
+          image: zot.${domain}/ctem-studio:${ctem_studio_image_tag}
+          imagePullPolicy: IfNotPresent
+          # HOST=0.0.0.0, PORT=4173 and NODE_ENV are baked into the image
+          ports:
+            - name: http
+              containerPort: 4173
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi

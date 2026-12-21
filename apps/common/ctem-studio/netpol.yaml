@@ -1,0 +1,24 @@
+# The app only serves files from its own image: nothing but the gateway needs to
+# reach it, and it makes no outbound connections (not even DNS).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ctem-studio
+spec:
+  endpointSelector:
+    matchLabels:
+      app: ctem-studio
+  ingress:
+    # kubelet probes
+    - fromEntities:
+        - host
+    - fromEndpoints:
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: ctem-studio-gateway
+      toPorts:
+        - ports:
+            - port: "4173"
+              protocol: TCP
+  # one empty rule: default-deny egress, nothing allowed
+  egress:
+    - {}

@@ -111,8 +111,11 @@ kubectl exec -n "$NAMESPACE" "$POD" -- mkdir -p /config/custom_components
 kubectl exec -n "$NAMESPACE" "$POD" -- rm -rf "/config/custom_components/$COMPONENT_NAME"
 kubectl cp "$SRC_DIR" "$NAMESPACE/$POD:/config/custom_components/" --no-preserve=true
 
-echo "==> Restarting deployment/home-assistant to load the new component"
-kubectl rollout restart deployment/home-assistant -n "$NAMESPACE"
+echo "==> Restarting home-assistant to load the new component"
+# Delete the pod rather than `kubectl rollout restart`: that adds a restartedAt
+# annotation to the pod template, which Flux reverts as drift on its next
+# reconcile - restarting Home Assistant a second time.
+kubectl delete pod -n "$NAMESPACE" "$POD" --wait=true
 kubectl rollout status deployment/home-assistant -n "$NAMESPACE"
 
 cat <<EOF

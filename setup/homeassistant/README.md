@@ -32,6 +32,19 @@ Tried and removed:
 - **pocketid_auth (self-authored)** — a from-scratch OIDC auth provider for Pocket ID. Dropped in favour of the upstream `hass-oidc-auth` above, which does the same job and more (device-code login for the companion apps, a welcome screen, an auto-redirecting login page) and is maintained.
 - **airtouch2plus (nathanvdh fork)** ([nathanvdh/homeassistant-airtouch2plus](https://github.com/nathanvdh/homeassistant-airtouch2plus)) — controls a Polyaire AirTouch 2+ over local TCP (port 9200), but the unit is on a different house/network than this HA instance with no tunnel between them, so it's unreachable. Superseded by the self-authored cloud-relay version above.
 
+## Lovelace cards (non-HACS)
+
+Frontend cards are a single built `.js`, copied to `/config/www/` (served at
+`/local/`) and registered as a dashboard resource in the UI:
+
+```
+./install-lovelace-card.sh <release-asset-url> [namespace]
+```
+
+| Card | Repo | Installed on | Resource | Notes |
+|---|---|---|---|---|
+| LG WebOS Remote Control | [madmicio/lg-webos-remote-control](https://github.com/madmicio/lg-webos-remote-control) | production (`ha-dev`) | `/local/lg-remote-control.js?v=2.1.0` | Remote for the core `webostv` media_player (`type: custom:lg-remote-control`). Install from the release asset: `https://github.com/madmicio/lg-webos-remote-control/releases/download/2.1.0/lg-remote-control.js`. The optional channel popup also needs `browser_mod` and `card-channel-pad`, which are not installed. |
+
 # Pocket ID SSO (staging only)
 
 [`hass-oidc-auth`](https://github.com/christiaangoossens/hass-oidc-auth) adds a
